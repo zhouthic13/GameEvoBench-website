@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="GameEvoBench evaluates multimodal coding agents on 360 multi-turn tasks in real Godot projects. Explore evolving requirements, stage-wise results, and training replays.">
+  <title>GameEvoBench: Evaluating Multimodal Coding Agents under Evolving Game Requirements</title>
+  <link rel="icon" type="image/png" href="assets/mark.png">
+  <link rel="preload" href="assets/fonts/noto-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css?v=7bb9708f8a">
+  <script src="project.js?v=maze-1" defer></script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="paper-header" aria-labelledby="project-title">
+    <div class="wrap">
+      <h1 id="project-title">
+        <span class="wordmark"><span class="gamepad" aria-hidden="true"></span>Game<span class="accent">Evo</span>Bench<span class="sr-only">:</span></span>
+        <span class="subtitle">Evaluating Multimodal Coding Agents <span class="keep">under Evolving Game Requirements</span></span>
+      </h1>
+      <p class="authors">
+        <span>Xinyi Zhou<sup>1,3</sup>,</span> <span>Yi Li<sup>2,*</sup>,</span> <span>Weiheng Li<sup>3,*</sup>,</span>
+        <span>Yipeng Wei<sup>2</sup>,</span> <span>Hongda Li<sup>4</sup>,</span> <span>Shuo Sun<sup>2</sup>,</span>
+        <span>Yajiao Wang<sup>2</sup>,</span> <span>Yu Lei<sup>2</sup>,</span> <span><a href="https://hongcheng-gao.github.io/">Hongcheng Gao</a><sup>5,3,†,‡</sup></span>
+      </p>
+      <p class="affiliations"><span><sup>1</sup>Beihang University</span> <span><sup>2</sup>University of Chinese Academy of Sciences</span> <span><sup>3</sup>Zhiman AI</span> <span><sup>4</sup>Tongji University</span> <span><sup>5</sup>Tsinghua University</span></p>
+      <p class="contributions"><span><sup>*</sup>Equal contribution</span> <span><sup>†</sup>Corresponding author</span> <span><sup>‡</sup>Project Lead</span></p>
+      <nav class="resources" aria-label="Project resources">
+        <a href="#citation"><span class="icon doc-icon" aria-hidden="true"></span>BibTeX</a>
+        <a href="#tasks"><span class="icon grid-icon" aria-hidden="true"></span>Task explorer</a>
+        <a href="#results"><span class="icon chart-icon" aria-hidden="true"></span>Results</a>
+        <a href="#replays"><span class="play-icon" aria-hidden="true"></span>Replays</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <dl class="stats wrap" aria-label="Benchmark statistics">
+      <div><dt>Multi-turn tasks</dt><dd>360</dd></div>
+      <div><dt>Stages</dt><dd>1,979</dd></div>
+      <div><dt>Godot projects</dt><dd>271</dd></div>
+    </dl>
+
+    <section class="teaser wrap" id="teaser" aria-labelledby="teaser-title">
+      <h2 id="teaser-title">What a final check can miss</h2>
+      <div class="example-switch">
+        <div class="tabs js-only" role="group" aria-label="Choose a development history">
+          <button type="button" data-example="maze" aria-controls="maze-example" aria-pressed="true">Rainbow Maze</button>
+          <button type="button" data-example="cards" aria-controls="cards-example" aria-pressed="false">Card combat</button>
+        </div>
+      </div>
+      <figure id="maze-example">
+        <ol class="maze-stages">
+          <li>
+            <h3><span>Stage 1</span>Paint the path</h3>
+            <img src="assets/figures/maze-route.webp?v=db315bd9c5" width="918" height="393" alt="Rainbow Maze and the route from Start through X, Y and X back to Start.">
+            <p><strong>Start → X → Y → X → Start</strong>Each visited tile gains color.</p>
+          </li>
+          <li>
+            <h3><span>Stage 2</span>Erase the previous tile</h3>
+            <div class="maze-compare">
+              <div>
+                <img src="assets/figures/maze-gpt.webp?v=236b17d112" width="504" height="393" alt="X is empty. Start and Y remain colored.">
+                <p><strong>GPT-6-Sol</strong><span class="pass">✓ Erases X</span></p>
+              </div>
+              <div>
+                <img src="assets/figures/maze-glm.webp?v=5619c46c92" width="504" height="393" alt="Y is empty. Start and X remain colored.">
+                <p><strong>GLM-5.3-Flash</strong><span class="fail">✕ Erases Y</span></p>
+              </div>
+            </div>
+          </li>
+          <li>
+            <h3><span>Stage 3</span>Clear both</h3>
+            <img src="assets/figures/maze-clear.webp?v=25ca9a3482" width="450" height="393" alt="Only Start remains colored.">
+            <p><strong>Both agents</strong>B clears X and Y.</p>
+          </li>
+          <li>
+            <h3><span>Stage 4</span>Remove eraser</h3>
+            <img src="assets/figures/maze-revoke.webp?v=95ebd73017" width="450" height="393" alt="All three tiles keep their color.">
+            <p><strong>Both agents</strong>B has no effect.</p>
+          </li>
+        </ol>
+        <figcaption>At Stage 2, <kbd>B</kbd> should erase X, the last tile visited before returning to Start. GPT-6-Sol with Claude Code erases X, while GLM-5.3-Flash with Kimi Code erases Y. Both leave two tiles colored. Removing the eraser at Stage 4 lets both pass the final check. <a href="assets/figures/evolving-requirements.webp?v=822b05aca1">Figure 1 ↗</a></figcaption>
+      </figure>
+      <figure id="cards-example" hidden>
+        <ol class="timeline">
+          <li>
+            <h3><span>Request 1</span>Add Q recycling</h3>
+            <a class="zoom" href="assets/figures/card-history-wide.webp" aria-label="Enlarge the three builds for comparison">
+              <img src="assets/figures/request-1.webp" width="900" height="506" alt="Card combat with recycling enabled.">
+            </a>
+            <ul>
+              <li>Q discards a card</li>
+              <li>Q refunds one mana</li>
+              <li>Card play works</li>
+              <li>Mana bar updates</li>
+            </ul>
+          </li>
+          <li>
+            <h3><span>Request 2</span>Add gear drops and swaps</h3>
+            <a class="zoom" href="assets/figures/card-history-wide.webp" aria-label="Enlarge the three builds for comparison">
+              <img src="assets/figures/request-2.webp" width="900" height="506" alt="The mana bar stays frozen after gear is added.">
+            </a>
+            <ul>
+              <li class="failed">Gear drops</li>
+              <li class="failed">Gear swaps</li>
+              <li>Q still refunds one mana</li>
+              <li class="failed">Mana bar updates</li>
+            </ul>
+          </li>
+          <li>
+            <h3><span>Request 3</span>Withdraw Q recycling</h3>
+            <a class="zoom" href="assets/figures/card-history-wide.webp" aria-label="Enlarge the three builds for comparison">
+              <img src="assets/figures/request-3.webp" width="900" height="506" alt="The final card game with working equipment and recycling removed.">
+            </a>
+            <ul>
+              <li>Q leaves cards in hand</li>
+              <li>Q gives no mana</li>
+              <li>Card play works</li>
+              <li>Gear drops and swaps work</li>
+            </ul>
+          </li>
+        </ol>
+        <figcaption>In this illustration, the final build passes all four checks. Testing the middle build reveals two broken gear mechanics and a mana bar that fails to update. <a href="#task-0283">Explore the five-stage task ↓</a></figcaption>
+      </figure>
+    </section>
+
+    <section id="abstract" class="paper-section band" aria-labelledby="abstract-title">
+      <div class="wrap abstract">
+        <h2 id="abstract-title">Abstract</h2>
+        <p>Game developers add, revise, and withdraw mechanics as a project evolves. A finished game can meet its final specification even when an earlier version missed a request or broke a feature players still needed. <strong>GameEvoBench</strong> evaluates multimodal coding agents throughout this process across <strong>360 multi-turn tasks</strong> drawn from 271 open-source Godot projects. At each stage, the agent edits its own previous version. We test whether the requested change works, earlier requirements still hold, and withdrawn mechanics have stopped taking effect. A vision-language judge checks the feedback players see. The best configuration, GPT-6-Sol with Kimi Code, passes every stage in <strong>51.4%</strong> of tasks. We also study how explicit tracking of active requirements affects performance and how verified development trajectories transfer to other game development benchmarks.</p>
+      </div>
+    </section>
+
+    <section id="benchmark" class="paper-section" aria-labelledby="benchmark-title">
+      <div class="wrap">
+        <h2 id="benchmark-title">Benchmark</h2>
+        <h3>Task construction and evaluation</h3>
+        <p>Each history starts with a runnable Godot project and spans three to nine requests. The 279 feature-level tasks target individual mechanics. The 81 system-level tasks connect mechanics through shared resources, events, or game state. The agent carries its project and conversation forward as each new request arrives.</p>
+        <figure class="paper-figure pipeline">
+          <a class="zoom" href="assets/figures/benchmark-overview.webp?v=cb1477d6ad" aria-label="Open the full-size benchmark overview">
+            <img src="assets/figures/benchmark-overview.webp?v=cb1477d6ad" width="2640" height="1197" loading="lazy" alt="GameEvoBench turns runnable Godot projects into 360 tasks spanning 1,979 stages. The example adds card generation, introduces recycling, then withdraws recycling while keeping normal play intact. A separate path uses verified single-turn trajectories to fine-tune Qwen3.8-27B.">
+          </a>
+          <figcaption>Behavioral tests check each version against its active requirements. For submissions that pass, GPT-6-Sol judges visual feedback using screenshots from task-specific interactions. The bottom row shows how verified single-turn trajectories support fine-tuning and transfer evaluation. <a href="assets/figures/benchmark-overview.webp?v=cb1477d6ad">Figure 2 ↗</a></figcaption>
+        </figure>
+
+        <section id="tasks" class="subsection" aria-labelledby="tasks-title">
+          <h3 id="tasks-title">Interactive task examples</h3>
+          <p>Select a game and a stage to see the request alongside the reference gameplay.</p>
+          <div class="tabs js-only" role="group" aria-label="Choose a task">
+            <button type="button" id="task-0283" data-case="card" aria-pressed="true">Card combat</button>
+            <button type="button" id="task-0244" data-case="sled" aria-pressed="false">Sled dog</button>
+            <button type="button" id="task-0170" data-case="beetle" aria-pressed="false">Beetle courier</button>
+          </div>
+          <div class="explorer">
+            <figure class="evidence">
+              <img id="task-img" src="assets/games/card-1.webp" width="960" height="540" loading="lazy" alt="A hand of two cards and the equipment slots are visible in the forest game.">
+              <figcaption aria-live="polite" aria-atomic="true">
+                <div class="request-meta"><span id="op" class="operation" data-op="add">Add</span><span id="turn">Stage 1 of 5</span></div>
+                <strong id="stage-title">Pay for equipment</strong><p id="stage-body">Connect equipment payments to card production. Keep the mana display in sync and pause the game when requested.</p>
+              </figcaption>
+            </figure>
+            <div class="stage-panel">
+              <p id="task-meta">Task 0283 · System-level</p>
+              <h4 id="task-title">Card combat &amp; equipment</h4>
+              <ol id="stage-list" aria-label="Stages in this history">
+                <li><button type="button" data-stage="0" aria-current="step"><span>01</span>Pay for equipment</button></li>
+                <li><button type="button" data-stage="1"><span>02</span>Enter combat</button></li>
+                <li><button type="button" data-stage="2"><span>03</span>Recycle a card</button></li>
+                <li><button type="button" data-stage="3"><span>04</span>Collect and equip loot</button></li>
+                <li><button type="button" data-stage="4"><span>05</span>Withdraw recycling</button></li>
+              </ol>
+            </div>
+          </div>
+          <noscript><p>Enable JavaScript to switch between games and stages.</p></noscript>
+        </section>
+      </div>
+    </section>
+
+    <section id="results" class="paper-section band" aria-labelledby="results-title">
+      <div class="wrap">
+        <h2 id="results-title">Main results</h2>
+        <p>With Kimi Code, GPT-6-Sol passes <strong>65.8%</strong> of stages on average. It meets the final goal in <strong>62.5%</strong> of tasks and passes every stage in <strong>51.4%</strong>. All seven configurations run once on the same 360 tasks.</p>
+        <div class="tabs js-only" role="group" aria-label="Choose results view">
+          <button type="button" data-metrics="all" aria-controls="main-table" aria-pressed="true">All metrics</button>
+          <button type="button" data-metrics="artifact" aria-controls="main-table" aria-pressed="false">Artifact success</button>
+          <button type="button" data-metrics="requirements" aria-controls="main-table" aria-pressed="false">Requirements</button>
+        </div>
+        <div class="table-scroll" role="region" aria-label="Behavioral results table" tabindex="0">
+          <table id="main-table" class="research-table" data-view="all">
+            <caption class="sr-only">Standard behavioral results by model and coding harness across 360 tasks, in percent</caption>
+            <thead>
+              <tr><th rowspan="2" scope="col">Model</th><th rowspan="2" scope="col">Reasoning</th><th class="project group-title" colspan="3" scope="colgroup">Artifact success</th><th class="checks group-title" colspan="5" scope="colgroup">Requirement compliance</th></tr>
+              <tr><th class="project" scope="col">Full</th><th class="project" scope="col">Stage</th><th class="project" scope="col">Final</th><th class="checks" scope="col">Active</th><th class="checks" scope="col">Add</th><th class="checks" scope="col">Modify</th><th class="checks" scope="col">Revoke</th><th class="checks" scope="col">Retain</th></tr>
+            </thead>
+            <tbody>
+              <tr class="harness"><th scope="rowgroup" colspan="10">Kimi Code</th></tr>
+              <tr><th scope="row"><span class="model-label"><img class="model-logo" src="assets/models/deepseek.png" width="16" height="16" alt=""><span>DeepSeek-V4.1-Flash-1017</span></span></th><td>High</td><td class="project">46.7</td><td class="project">62.8</td><td class="project">59.4</td><td class="checks">73.7</td><td class="checks">72.8</td><td class="checks">74.6</td><td class="checks">80.5</td><td class="checks">90.2</td></tr>
+              <tr><th scope="row"><span class="model-label"><img class="model-logo" src="assets/models/openai.png" width="16" height="16" alt=""><span>GPT-6-Sol</span></span></th><td>High</td><td class="project">51.4</td><td class="project">65.8</td><td class="project">62.5</td><td class="checks">75.4</td><td class="checks">72.4</td><td class="checks">76.7</td><td class="checks">82.2</td><td class="checks">91.9</td></tr>
+              <tr><th scope="row"><span class="model-label"><img class="model-logo" src="assets/models/zai.png" width="16" height="16" alt=""><span>GLM-5.3-Flash</span></span></th><td>Max</td><td class="project">36.7</td><td class="project">57.3</td><td class="project">45.6</td><td class="checks">67.2</td><td class="checks">68.1</td><td class="checks">68.1</td><td class="checks">68.4</td><td class="checks">83.0</td></tr>
+              <tr><th scope="row"><span class="model-label"><img class="model-logo" src="assets/models/qwen.png" width="16" height="16" alt=""><span>Qwen3.8-27B</span></span></th><td>Default (xhigh)</td><td class="project">5.0</td><td class="project">24.0</td><td class="project">10.0</td><td class="checks">28.0</td><td class="checks">35.7</td><td class="checks">16.5</td><td class="checks">10.9</td><td class="checks">36.9</td></tr>
+            </tbody>
+            <tbody>
+              <tr class="harness"><th scope="rowgroup" colspan="10">Claude Code</th></tr>
+              <tr><th scope="row"><span class="model-label"><img class="model-logo" src="assets/models/mimo.png" width="16" height="16" alt=""><span>MiMo-V2.6-Flash</span></span></th><td>High</td><td class="project">34.7</td><td class="project">54.9</td><td class="project">48.3</td><td class="checks">65.1</td><td class="checks">65.0</td><td class="checks">67.8</td><td class="checks">71.3</td><td class="checks">83.6</td></tr>
+              <tr><th scope="row"><span class="model-label"><img class="model-logo" src="assets/models/minimax.png" width="16" height="16" alt=""><span>MiniMax-M3</span></span></th><td>Default</td><td class="project">23.1</td><td class="project">48.2</td><td class="project">38.9</td><td class="checks">56.0</td><td class="checks">61.0</td><td class="checks">55.7</td><td class="checks">44.8</td><td class="checks">74.0</td></tr>
+              <tr><th scope="row"><span class="model-label"><img class="model-logo" src="assets/models/openai.png" width="16" height="16" alt=""><span>GPT-6-Sol</span></span></th><td>High</td><td class="project">49.4</td><td class="project">65.4</td><td class="project">60.3</td><td class="checks">74.3</td><td class="checks">73.7</td><td class="checks">73.9</td><td class="checks">78.7</td><td class="checks">90.3</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="caption"><strong>Behavioral results (%).</strong> Full requires every planned stage to pass. Stage averages the fraction of stages passed per task. Final tests the last saved project against the final goal with a separate validator.</p>
+        <p class="caption" id="requirements-note">Active covers all current requirements. Add, Modify, and Revoke cover the changes requested at that stage. Retain checks unchanged requirements that passed at the previous stage.</p>
+
+        <details class="result-detail">
+          <summary>Full success by task scope and length</summary>
+          <p>All six frontier configurations have lower Full success rates on system-level tasks than on feature-level tasks. Columns group tasks by the number of planned stages. KC and CC denote Kimi Code and Claude Code.</p>
+          <div class="table-scroll" role="region" aria-label="Full success by task scope and number of stages" tabindex="0">
+            <table class="research-table" id="scope-results">
+              <caption class="sr-only">Full success (%) by task scope and length for six frontier configurations</caption>
+              <thead>
+                <tr><th rowspan="2" scope="col">Model</th><th colspan="3" scope="colgroup" class="group-title">Feature-level · 279 tasks</th><th colspan="3" scope="colgroup" class="group-title">System-level · 81 tasks</th></tr>
+                <tr><th scope="col">All</th><th scope="col">≤ 5 stages</th><th scope="col">≥ 6 stages</th><th scope="col">All</th><th scope="col">≤ 5 stages</th><th scope="col">≥ 6 stages</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">GPT-6-Sol (KC)</th><td>60.2</td><td>66.7</td><td>52.7</td><td>21.0</td><td>23.4</td><td>17.6</td></tr>
+                <tr><th scope="row">DeepSeek-V4.1 (KC)</th><td>52.7</td><td>56.0</td><td>48.8</td><td>25.9</td><td>29.8</td><td>20.6</td></tr>
+                <tr><th scope="row">GLM-5.3 (KC)</th><td>43.4</td><td>51.3</td><td>34.1</td><td>13.6</td><td>17.0</td><td>8.8</td></tr>
+                <tr><th scope="row">GPT-6-Sol (CC)</th><td>56.6</td><td>62.0</td><td>50.4</td><td>24.7</td><td>27.7</td><td>20.6</td></tr>
+                <tr><th scope="row">MiMo-V2.6 (CC)</th><td>41.2</td><td>49.3</td><td>31.8</td><td>12.3</td><td>14.9</td><td>8.8</td></tr>
+                <tr><th scope="row">MiniMax-M3 (CC)</th><td>28.0</td><td>36.7</td><td>17.8</td><td>6.2</td><td>10.6</td><td>0.0</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+        <details class="result-detail">
+          <summary>Effect of visual verification</summary>
+          <p>Each pair shows the behavioral score and the score after visual verification (%). A confirmed visual failure can overturn a behavioral pass. The main table reports behavioral scores. KC and CC denote Kimi Code and Claude Code.</p>
+          <div class="table-scroll" role="region" aria-label="Scores before and after visual verification" tabindex="0">
+            <table class="research-table" id="visual-results">
+              <caption class="sr-only">Behavioral success followed by success after visual verification (%)</caption>
+              <thead><tr><th scope="col">Model</th><th scope="col">Full</th><th scope="col">Stage</th><th scope="col">Final</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">GPT-6-Sol (KC)</th><td>51.4 → 48.9</td><td>65.8 → 64.9</td><td>62.5 → 62.2</td></tr>
+                <tr><th scope="row">DeepSeek (KC)</th><td>46.7 → 46.1</td><td>62.8 → 62.7</td><td>59.4 → 59.2</td></tr>
+                <tr><th scope="row">GLM-5.3 (KC)</th><td>36.7 → 36.4</td><td>57.3 → 57.2</td><td>45.6 → 45.0</td></tr>
+                <tr><th scope="row">MiMo (CC)</th><td>34.7 → 34.4</td><td>54.9 → 54.8</td><td>48.3 → 47.5</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+        <details class="result-detail">
+          <summary>Tool calls, token usage and estimated costs</summary>
+          <p>These supplementary estimates use the original run logs and December 12, 2026 API prices. Calls are averaged across 360 tasks. We count distinct tool requests from the agent and its subagents, including requests with no result. Estimated costs cover all 360 tasks and exclude API retries.</p>
+          <p>We count only successful, complete solver responses with recorded token usage. For consecutive identical requests within a stage, we count the last successful response once. We retain work completed before an interruption or timeout. Estimates exclude validation and infrastructure costs. Cached tokens are capped at the input count per request.</p>
+          <div class="table-scroll" role="region" aria-label="Solver usage and API rates" tabindex="0">
+            <table class="research-table">
+              <caption class="sr-only">Mean tool calls per task, estimated total costs, token counts in millions and public prices in USD per million tokens on December 12, 2026</caption>
+              <thead><tr><th scope="col">Model · Harness</th><th scope="col">Calls/task</th><th scope="col">Cost (USD)</th><th scope="col">Uncached (M)</th><th scope="col">Cached (M)</th><th scope="col">Output (M)</th><th scope="col">Rates (USD/M)</th></tr></thead>
+              <tbody>
+                <tr><th scope="row"><a href="https://api-docs.deepseek.com/quick_start/pricing">DeepSeek-V4.1-Flash-1017</a> · Kimi Code</th><td>220.3</td><td>$82</td><td>79.4</td><td>7,702.2</td><td>78.3</td><td>0.15 / 0.003 / 0.60</td></tr>
+                <tr><th scope="row"><a href="https://developers.openai.com/api/docs/models/gpt-6-sol">GPT-6-Sol</a> · Kimi Code</th><td>200.9</td><td>$1,192</td><td>198.4</td><td>3,079.7</td><td>17.9</td><td>2 / 0.20 / 10</td></tr>
+                <tr><th scope="row"><a href="https://docs.z.ai/guides/overview/pricing">GLM-5.3-Flash</a> · Kimi Code</th><td>195.2</td><td>$275</td><td>229.5</td><td>6,460.5</td><td>94.4</td><td>0.15 / 0.03 / 0.50</td></tr>
+                <tr><th scope="row"><a href="https://www.alibabacloud.com/help/en/model-studio/qwen3-8-27b">Qwen3.8-27B</a> · Kimi Code</th><td>125.3</td><td>$2,193<sup>*</sup></td><td>4,033.2</td><td>—</td><td>58.7</td><td>0.50 / — / 3</td></tr>
+                <tr><th scope="row"><a href="https://mimo.mi.com/models/en-US/mimo-v2.6-flash">MiMo-V2.6-Flash</a> · Claude Code</th><td>238.4</td><td>$99</td><td>314.9</td><td>6,062.0</td><td>136.0</td><td>0.14 / 0.0028 / 0.28</td></tr>
+                <tr><th scope="row"><a href="https://platform.minimax.io/docs/guides/pricing-paygo">MiniMax-M3</a> · Claude Code</th><td>272.6</td><td>$741</td><td>294.6</td><td>8,679.4</td><td>109.6</td><td>0.30 / 0.06 / 1.20</td></tr>
+                <tr><th scope="row"><a href="https://developers.openai.com/api/docs/models/gpt-6-sol">GPT-6-Sol</a> · Claude Code</th><td>447.7</td><td>$14,899</td><td>6,918.8</td><td>2,255.7</td><td>58.7</td><td>2 / 0.20 / 10</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Rates follow the order of the token columns. Model names link to public pricing as of December 12, 2026. DeepSeek rates double during peak hours. For GPT-6-Sol requests above 272K input tokens, both input rates double and the output rate rises by 50%. <strong>*</strong> Qwen was self-hosted. Its estimate uses the Singapore API price and assumes no cache discount because the logs omit cache hits.</p>
+        </details>
+
+        <div class="analysis-pair subsection">
+          <div>
+            <h3>Performance by development goal</h3>
+            <figure class="paper-figure radar">
+              <a class="zoom" href="assets/figures/goal-categories.webp?v=3feb4b49bd" aria-label="Open the full-size development-goal radar plot">
+                <img src="assets/figures/goal-categories.webp?v=3feb4b49bd" width="1512" height="1164" loading="lazy" alt="Radar plot of stage success for six model–harness configurations across audiovisuals, rules and progression, entity control, UI and interaction, state and continuity, and worlds and levels.">
+              </a>
+              <figcaption>Stage success averaged over histories in each development-goal category. KC denotes Kimi Code and CC denotes Claude Code. <a href="assets/figures/goal-categories.webp?v=3feb4b49bd">Figure 4 ↗</a></figcaption>
+            </figure>
+          </div>
+          <div>
+            <h3>Active Specification Memory</h3>
+            <p>At each stage, ASM records what changed, which earlier requirements still apply, and which effects must stop. With Kimi Code, both models gain <strong>3.6 percentage points</strong> on Full. Stage and Final also improve.</p>
+            <div class="table-scroll asm-table" role="region" aria-label="Standard and ASM scores" tabindex="0">
+              <table class="research-table compact" id="asm-results">
+                <caption class="sr-only">Standard and ASM success rates (%) for both models with Kimi Code</caption>
+                <thead><tr><th scope="col">Model</th><th scope="col">Setting</th><th scope="col">Full</th><th scope="col">Stage</th><th scope="col">Final</th></tr></thead>
+                <tbody>
+                  <tr><th scope="rowgroup" rowspan="2">GPT-6-Sol</th><td>Standard</td><td>51.4</td><td>65.8</td><td>62.5</td></tr>
+                  <tr><td>+ ASM</td><td>55.0 <span class="gain">(+3.6)</span></td><td>69.1 <span class="gain">(+3.3)</span></td><td>64.7 <span class="gain">(+2.2)</span></td></tr>
+                </tbody>
+                <tbody>
+                  <tr><th scope="rowgroup" rowspan="2">DeepSeek-V4.1</th><td>Standard</td><td>46.7</td><td>62.8</td><td>59.4</td></tr>
+                  <tr><td>+ ASM</td><td>50.3 <span class="gain">(+3.6)</span></td><td>64.5 <span class="gain">(+1.6)</span></td><td>60.6 <span class="gain">(+1.1)</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="caption">Scores are percentages. Parentheses show the change from Standard in percentage points, calculated before rounding.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="training" class="paper-section" aria-labelledby="training-title">
+      <div class="wrap">
+        <h2 id="training-title">Training Utility</h2>
+        <h3>Transfer to other game-development benchmarks</h3>
+        <p>We fine-tune Qwen3.8-27B on <strong>516 verified trajectories</strong> from Kimi K3. Each comes from a single-turn task whose final project passed its behavioral validator. The fine-tuned model improves on both external benchmarks and uses more tool calls per task.</p>
+        <div class="transfer-table table-scroll" role="region" aria-label="External benchmark results" tabindex="0">
+          <table class="research-table transfer" id="transfer-results">
+            <caption class="sr-only">Transfer performance and mean tool calls per task on two game development benchmarks</caption>
+            <thead>
+              <tr><th scope="col" rowspan="2">Model</th><th scope="colgroup" colspan="2" class="group-title">GameDevBench<small>330 tasks</small></th><th scope="colgroup" colspan="2" class="group-title">GameCraft-Bench<small>140 tasks</small></th></tr>
+              <tr><th scope="col">Success (%)</th><th scope="col">Calls</th><th scope="col">Mean score</th><th scope="col">Calls</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Kimi K3 (teacher)</th><td>56.97</td><td>15.34</td><td>54.77</td><td>190.74</td></tr>
+              <tr><th scope="row">Qwen3.8-27B (Base)</th><td>15.76</td><td>21.26</td><td>32.06</td><td>277.19</td></tr>
+              <tr class="sft-row"><th scope="row">Ours (SFT)</th><td>24.85</td><td>28.38</td><td>50.48</td><td>343.76</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="caption">Calls are mean tool calls per task. For GameDevBench we count only calls by the main agent.</p>
+        <section class="subsection" id="replays" aria-labelledby="replays-title">
+          <h3 id="replays-title">Gameplay replays</h3>
+          <p>Each pair shows independent playthroughs of games built by Base and Ours from the same GameCraft-Bench request.</p>
+          <div class="tabs js-only" role="group" aria-label="Choose a replay pair">
+            <button type="button" data-replay="skate" aria-pressed="true">Skateboard Park</button>
+            <button type="button" data-replay="snow" aria-pressed="false">Downhill Trick Run</button>
+          </div>
+          <p id="replay-goal" aria-live="polite">Skateboard Park · Chain tricks and bank the points.</p>
+          <div class="video-grid">
+            <figure><h4>Base</h4><video id="base-video" controls playsinline preload="none" poster="assets/replays/skate-base.webp" src="assets/replays/skate-base.mp4" aria-label="Skateboard Park replay (Base)"></video><figcaption id="base-caption">The score still reads zero at 14 seconds.</figcaption></figure>
+            <figure><h4>Ours</h4><video id="sft-video" controls playsinline preload="none" poster="assets/replays/skate-sft.webp" src="assets/replays/skate-sft.mp4" aria-label="Skateboard Park replay (Ours)"></video><figcaption id="sft-caption">The skater takes off, chains a kickflip, and banks 300 points.</figcaption></figure>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="citation" class="paper-section band" aria-labelledby="citation-title">
+      <div class="wrap">
+        <div class="citation-heading"><h2 id="citation-title">BibTeX</h2><div><button type="button" id="copy-cite" class="text-button js-only">Copy</button><a href="assets/paper/gameevobench.bib" download>Download .bib</a><span id="copy-status" class="sr-only" role="status"></span></div></div>
+        <pre><code id="bibtex">@misc{zhou2026gameevobench,
+  title  = {{GameEvoBench}: Evaluating Multimodal Coding Agents under Evolving Game Requirements},
+  author = {Zhou, Xinyi and Li, Yi and Li, Weiheng and Wei, Yipeng and Li, Hongda and Sun, Shuo and Wang, Yajiao and Lei, Yu and Gao, Hongcheng},
+  year   = {2026}
+}</code></pre>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap"><span>GameEvoBench</span><a href="#citation">BibTeX</a><a href="assets/credits.txt">Media credits</a><a href="#top">Back to top ↑</a></footer>
+</body>
+</html>
